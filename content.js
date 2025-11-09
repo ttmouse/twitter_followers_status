@@ -234,6 +234,13 @@ const tracker = new TwitterTracker();
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   console.log('内容脚本收到消息:', request);
 
+  // 响应 ping 消息用于检查脚本是否加载
+  if (request.action === 'ping') {
+    console.log('收到 ping 消息，返回 pong');
+    sendResponse({ pong: true });
+    return;
+  }
+
   if (request.action === 'extractData') {
     tracker.sendDataToBackground().then(response => {
       console.log('内容脚本收到后台响应:', response);

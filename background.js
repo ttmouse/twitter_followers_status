@@ -31,11 +31,11 @@ class TwitterTrackerBackground {
           twitterData.sort((a, b) => new Date(b.date) - new Date(a.date));
           console.log('处理完成，准备sendResponse:', twitterData);
 
-          // 同步返回
-          sendResponse(twitterData);
+          // 同步返回 - 确保返回正确的格式
+          sendResponse({ data: twitterData });
         }).catch(err => {
           console.error('获取数据失败:', err);
-          sendResponse([]);
+          sendResponse({ data: [] });
         });
 
         return true; // 关键：必须返回true
@@ -60,10 +60,30 @@ class TwitterTrackerBackground {
       }
 
       if (request.action === 'extractDataFromTab') {
-        chrome.tabs.sendMessage(request.tabId, { action: 'extractData' }).then(response => {
-          sendResponse(response);
+        console.log('开始提取数据，标签页ID:', request.tabId);
+
+        // 首先尝试注入内容脚本
+        this.ensureContentScriptInjected(request.tabId).then(() => {
+          // 然后发送消息
+          return chrome.tabs.sendMessage(request.tabId, { action: 'extractData' });
+        }).then(response => {
+          console.log('收到内容脚本响应:', response);
+          if (response && response.success) {
+            // 保存数据并返回响应
+            this.saveTwitterData(response.data).then(result => {
+              console.log('数据保存结果:', result);
+              sendResponse({ success: true, data: response.data });
+            }).catch(err => {
+              console.error('保存数据失败:', err);
+              sendResponse({ success: false, error: '保存数据失败' });
+            });
+          } else {
+            console.log('数据提取失败:', response);
+            sendResponse({ success: false, error: response?.error || '数据提取失败' });
+          }
         }).catch(err => {
-          sendResponse({ success: false, error: '无法与页面通信' });
+          console.error('与内容脚本通信失败:', err);
+          sendResponse({ success: false, error: '无法与页面通信，请刷新Twitter页面' });
         });
         return true;
       }
@@ -86,6 +106,47 @@ class TwitterTrackerBackground {
     });
 
     console.log('Twitter追踪器后台脚本已启动');
+  }
+
+  // 确保内容脚本已注入
+  async ensureContentScriptInjected(tabId) {
+    try {
+      // 检查标签页是否存在且是Twitter页面
+      const tab = await chrome.tabs.get(tabId);
+      if (!tab.url || (!tab.url.includes('twitter.com') && !tab.url.includes('x.com'))) {
+        throw new Error('不是Twitter页面');
+      }
+
+      console.log('检查内容脚本是否已注入，标签页:', tabId, tab.url);
+
+      // 直接注入内容脚本（更可靠的方法）
+      try {
+        console.log('尝试重新注入内容脚本...');
+        await chrome.scripting.executeScript({
+          target: { tabId: tabId },
+          files: ['content.js']
+        });
+        console.log('内容脚本注入完成');
+
+        // 等待脚本初始化
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        // 测试注入是否成功
+        const testResponse = await chrome.tabs.sendMessage(tabId, { action: 'ping' });
+        if (testResponse && testResponse.pong) {
+          console.log('内容脚本注入成功并响应正常');
+          return true;
+        } else {
+          throw new Error('内容脚本注入后未响应');
+        }
+      } catch (injectionError) {
+        console.error('内容脚本注入失败:', injectionError);
+        throw new Error('无法注入内容脚本，请刷新Twitter页面后重试');
+      }
+    } catch (error) {
+      console.error('内容脚本注入检查失败:', error);
+      throw error;
+    }
   }
 
   // 设置每日定时任务

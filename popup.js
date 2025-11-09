@@ -11,8 +11,8 @@ class TwitterTrackerPopup {
     // 加载最新数据
     await this.loadLatestData();
 
-    // 检查是否在Twitter页面
-    this.checkTwitterTab();
+    // 检查当前页面状态
+    this.checkCurrentPage();
   }
 
   bindEvents() {
@@ -99,7 +99,28 @@ class TwitterTrackerPopup {
 
         const newTab = await this.openTwitterProfile();
         if (newTab) {
-          this.showStatus('success', '已打开Twitter页面，请等待页面加载完成后重试');
+          this.showStatus('success', '已打开Twitter页面，正在等待加载...');
+
+          // 等待页面加载后自动抓取
+          setTimeout(async () => {
+            try {
+              console.log('页面加载完成，开始自动抓取...');
+              const response = await chrome.runtime.sendMessage({
+                action: 'extractDataFromTab',
+                tabId: newTab.id
+              });
+
+              if (response && response.success) {
+                this.showStatus('success', '自动抓取成功！');
+                await this.loadLatestData();
+              } else {
+                this.showStatus('warning', '自动抓取失败，请手动重试');
+              }
+            } catch (error) {
+              console.error('自动抓取失败:', error);
+              this.showStatus('warning', '自动抓取失败，请手动重试');
+            }
+          }, 5000); // 等待5秒让页面完全加载
         } else {
           this.showStatus('error', '无法打开Twitter页面');
         }

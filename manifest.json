@@ -25,8 +25,8 @@
     }
   ],
   "action": {
-    "default_popup": "popup.html",
+    "default_popup": "popup-modern.html",
     "default_title": "Twitter关注数追踪器"
   },
-  "options_page": "options.html"
+  "options_page": "options-modern.html"
 }
