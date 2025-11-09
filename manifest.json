@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Twitter关注数追踪器",
+  "version": "1.0.0",
+  "description": "自动记录Twitter关注数和粉丝数变化，支持每日自动运行和增长追踪",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "alarms",
+    "notifications",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://twitter.com/*",
+    "https://x.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://twitter.com/*", "https://x.com/*"],
+      "js": ["content.js"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Twitter关注数追踪器"
+  },
+  "options_page": "options.html"
+}
