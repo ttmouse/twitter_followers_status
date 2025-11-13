@@ -1,4 +1,8 @@
 // Twitter关注数追踪器 - 内容脚本
+// 防止重复注入
+if (typeof window.twitterTrackerLoaded === 'undefined') {
+  window.twitterTrackerLoaded = true;
+
 class TwitterTracker {
   constructor() {
     this.isTwitterPage = this.checkIfTwitterPage();
@@ -273,3 +277,5 @@ if (document.readyState === 'loading') {
 } else {
   console.log('Twitter追踪器已加载');
 }
+
+} // 关闭防止重复注入的if语句

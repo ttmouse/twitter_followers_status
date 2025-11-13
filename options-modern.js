@@ -24,10 +24,10 @@ class TwitterTrackerModernOptions {
   }
 
   bindEvents() {
-    // 调试按钮
-    const debugButton = document.getElementById('debugButton');
-    if (debugButton) {
-      debugButton.addEventListener('click', () => this.debugStorage());
+    // 抓取数据按钮
+    const captureDataButton = document.getElementById('captureDataButton');
+    if (captureDataButton) {
+      captureDataButton.addEventListener('click', () => this.captureData());
     }
 
     // 导出按钮
@@ -151,9 +151,11 @@ class TwitterTrackerModernOptions {
     // 更新统计卡片
     this.updateStatCard('currentFollowing', stats.currentFollowing);
     this.updateStatCard('currentFollowers', stats.currentFollowers);
+    this.updateStatCard('currentTweets', stats.currentTweets);
     this.updateStatCard('totalDays', stats.totalDays);
     this.updateStatCard('avgFollowingGrowth', stats.avgFollowingGrowth);
     this.updateStatCard('avgFollowersGrowth', stats.avgFollowersGrowth);
+    this.updateStatCard('avgTweetsGrowth', stats.avgTweetsGrowth);
     this.updateStatCard('bestFollowersDay', stats.bestFollowersDay);
 
     // 显示统计区域
@@ -176,9 +178,11 @@ class TwitterTrackerModernOptions {
       return {
         currentFollowing: 0,
         currentFollowers: 0,
+        currentTweets: 0,
         totalDays: 0,
         avgFollowingGrowth: '0',
         avgFollowersGrowth: '0',
+        avgTweetsGrowth: '0',
         bestFollowersDay: { value: 0, date: '-' }
       };
     }
@@ -192,14 +196,17 @@ class TwitterTrackerModernOptions {
     // 计算平均增长
     let totalFollowingGrowth = 0;
     let totalFollowersGrowth = 0;
+    let totalTweetsGrowth = 0;
     let bestFollowersDay = { value: 0, date: '-' };
 
     for (let i = 1; i < sortedData.length; i++) {
       const followingGrowth = sortedData[i].followingDelta || 0;
       const followersGrowth = sortedData[i].followersDelta || 0;
+      const tweetsGrowth = sortedData[i].tweetsDelta || 0;
 
       totalFollowingGrowth += followingGrowth;
       totalFollowersGrowth += followersGrowth;
+      totalTweetsGrowth += tweetsGrowth;
 
       if (followersGrowth > bestFollowersDay.value) {
         bestFollowersDay = {
@@ -213,13 +220,17 @@ class TwitterTrackerModernOptions {
       (totalFollowingGrowth / (sortedData.length - 1)).toFixed(1) : '0';
     const avgFollowersGrowth = sortedData.length > 1 ?
       (totalFollowersGrowth / (sortedData.length - 1)).toFixed(1) : '0';
+    const avgTweetsGrowth = sortedData.length > 1 ?
+      (totalTweetsGrowth / (sortedData.length - 1)).toFixed(1) : '0';
 
     return {
       currentFollowing: latest.following,
       currentFollowers: latest.followers,
+      currentTweets: latest.tweets || 0,
       totalDays: uniqueDays,
       avgFollowingGrowth: avgFollowingGrowth > 0 ? `+${avgFollowingGrowth}` : avgFollowingGrowth,
       avgFollowersGrowth: avgFollowersGrowth > 0 ? `+${avgFollowersGrowth}` : avgFollowersGrowth,
+      avgTweetsGrowth: avgTweetsGrowth > 0 ? `+${avgTweetsGrowth}` : avgTweetsGrowth,
       bestFollowersDay: bestFollowersDay.value > 0 ?
         `+${bestFollowersDay.value} (${bestFollowersDay.date})` : '-'
     };
@@ -284,12 +295,16 @@ class TwitterTrackerModernOptions {
   updateChangeDisplays(data) {
     const followingChange = document.getElementById('followingChange');
     const followersChange = document.getElementById('followersChange');
+    const tweetsChange = document.getElementById('tweetsChange');
 
     if (followingChange) {
       this.updateChangeElement(followingChange, data.followingDelta);
     }
     if (followersChange) {
       this.updateChangeElement(followersChange, data.followersDelta);
+    }
+    if (tweetsChange) {
+      this.updateChangeElement(tweetsChange, data.tweetsDelta);
     }
   }
 
@@ -322,10 +337,13 @@ class TwitterTrackerModernOptions {
               <th>日期时间</th>
               <th>Following</th>
               <th>Followers</th>
+              <th>Tweets</th>
               <th>Following变化</th>
               <th>Followers变化</th>
+              <th>Tweets变化</th>
               <th>Following增长率</th>
               <th>Followers增长率</th>
+              <th>Tweets增长率</th>
             </tr>
           </thead>
           <tbody>
@@ -340,10 +358,13 @@ class TwitterTrackerModernOptions {
           <td>${dateStr}</td>
           <td class="number-cell">${item.following.toLocaleString()}</td>
           <td class="number-cell">${item.followers.toLocaleString()}</td>
+          <td class="number-cell">${(item.tweets || 0).toLocaleString()}</td>
           <td class="change-cell ${this.getChangeClass(item.followingDelta)}">${this.formatChange(item.followingDelta)}</td>
           <td class="change-cell ${this.getChangeClass(item.followersDelta)}">${this.formatChange(item.followersDelta)}</td>
+          <td class="change-cell ${this.getChangeClass(item.tweetsDelta)}">${this.formatChange(item.tweetsDelta)}</td>
           <td class="change-cell ${this.getChangeClass(item.followingGrowthRate)}">${this.formatGrowthRate(item.followingGrowthRate)}</td>
           <td class="change-cell ${this.getChangeClass(item.followersGrowthRate)}">${this.formatGrowthRate(item.followersGrowthRate)}</td>
+          <td class="change-cell ${this.getChangeClass(item.tweetsGrowthRate)}">${this.formatGrowthRate(item.tweetsGrowthRate)}</td>
         </tr>
       `;
     });
@@ -486,30 +507,42 @@ class TwitterTrackerModernOptions {
     await this.loadData();
   }
 
-  async debugStorage() {
+  async captureData() {
     try {
-      console.log('开始调试存储...');
+      console.log('开始抓取数据...');
 
-      // 获取所有存储数据
-      const response = await new Promise((resolve) => {
-        chrome.runtime.sendMessage({ action: 'getAllData' }, resolve);
-      });
+      const captureButton = document.getElementById('captureDataButton');
+      if (captureButton) {
+        captureButton.disabled = true;
+        captureButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 抓取中...';
+      }
 
-      console.log('存储调试信息:', response);
+      // 发送抓取请求到background script
+      const response = await chrome.runtime.sendMessage({ action: 'manualCapture' });
 
-      // 显示调试信息
-      const debugInfo = {
-        totalRecords: response?.data?.length || 0,
-        latestRecord: response?.data?.[response.data.length - 1] || null,
-        storageKeys: Object.keys(localStorage || {}),
-        timestamp: new Date().toISOString()
-      };
-
-      alert('调试信息:\n' + JSON.stringify(debugInfo, null, 2));
+      if (response && response.success) {
+        this.showStatus('success', '数据抓取成功！');
+        // 刷新数据显示
+        await this.loadData();
+      } else {
+        // 特殊处理API限流错误
+        const errorMsg = response?.error || '未知错误';
+        if (response?.rateLimit) {
+          this.showStatus('warning', errorMsg);
+        } else {
+          this.showStatus('error', '抓取失败: ' + errorMsg);
+        }
+      }
 
     } catch (error) {
-      console.error('调试失败:', error);
-      alert('调试失败: ' + error.message);
+      console.error('抓取数据失败:', error);
+      this.showStatus('error', '抓取失败: ' + error.message);
+    } finally {
+      const captureButton = document.getElementById('captureDataButton');
+      if (captureButton) {
+        captureButton.disabled = false;
+        captureButton.innerHTML = '<i class="fas fa-sync"></i> 立即抓取数据';
+      }
     }
   }
 
@@ -525,26 +558,34 @@ class TwitterTrackerModernOptions {
         '日期时间',
         'Following',
         'Followers',
+        'Tweets',
         'Following变化',
         'Followers变化',
+        'Tweets变化',
         'Following增长率',
         'Followers增长率',
+        'Tweets增长率',
         '用户名',
         '显示名称',
-        '个人简介'
+        '个人简介',
+        '数据源'
       ];
 
       const csvRows = this.filteredData.map(item => [
         new Date(item.timestamp).toLocaleString('zh-CN'),
         item.following,
         item.followers,
+        item.tweets || 0,
         item.followingDelta || 0,
         item.followersDelta || 0,
+        item.tweetsDelta || 0,
         item.followingGrowthRate || '',
         item.followersGrowthRate || '',
+        item.tweetsGrowthRate || '',
         item.username || '',
         item.displayName || '',
-        item.bio || ''
+        item.bio || '',
+        item.dataSource || '抓取'
       ]);
 
       // 生成CSV内容
@@ -619,29 +660,64 @@ class TwitterTrackerModernOptions {
     // 创建状态提示元素
     const statusDiv = document.createElement('div');
     statusDiv.className = `status-message status-${type}`;
+
+    // 使用CSS变量定义颜色
+    let bgColor, icon;
+    switch (type) {
+      case 'success':
+        bgColor = 'var(--color-success)';
+        icon = '✓';
+        break;
+      case 'warning':
+        bgColor = 'var(--color-warning)';
+        icon = '⚠️';
+        break;
+      case 'error':
+        bgColor = 'var(--color-error)';
+        icon = '✗';
+        break;
+      default:
+        bgColor = 'var(--color-primary)';
+        icon = 'ℹ️';
+    }
+
     statusDiv.style.cssText = `
       position: fixed;
       top: 20px;
       right: 20px;
       padding: 12px 20px;
-      border-radius: 8px;
-      background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#f59e0b'};
+      border-radius: 12px;
+      background: ${bgColor};
       color: white;
       font-size: 14px;
       font-weight: 500;
       z-index: 1000;
       animation: slideIn 0.3s ease-out;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 250px;
+      max-width: 400px;
     `;
-    statusDiv.textContent = message;
+
+    statusDiv.innerHTML = `<span style="font-size: 16px;">${icon}</span><span>${message}</span>`;
 
     document.body.appendChild(statusDiv);
 
-    // 3秒后自动移除
+    // 根据消息类型调整显示时间
+    const displayTime = type === 'warning' ? 5000 : 3000; // 警告消息显示更久
+
     setTimeout(() => {
       if (statusDiv.parentNode) {
-        statusDiv.parentNode.removeChild(statusDiv);
+        statusDiv.style.animation = 'slideIn 0.3s ease-out reverse';
+        setTimeout(() => {
+          if (statusDiv.parentNode) {
+            statusDiv.parentNode.removeChild(statusDiv);
+          }
+        }, 300);
       }
-    }, 3000);
+    }, displayTime);
   }
 
   addAnimation(element, animationName) {

@@ -13,7 +13,9 @@
   ],
   "host_permissions": [
     "https://twitter.com/*",
-    "https://x.com/*"
+    "https://x.com/*",
+    "https://api.twitter.com/*",
+    "https://developer.x.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -26,7 +28,19 @@
   ],
   "action": {
     "default_popup": "popup-modern.html",
-    "default_title": "Twitter关注数追踪器"
+    "default_title": "Twitter关注数追踪器",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
   },
-  "options_page": "options-modern.html"
+  "options_page": "options-modern.html",
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  }
 }

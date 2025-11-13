@@ -775,6 +775,17 @@
             }
         }
 
+        @keyframes slideIn {
+            0% {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
         @keyframes pulse {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.05); }
@@ -860,6 +871,15 @@
             </div>
 
             <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-twitter"></i>
+                </div>
+                <div class="stat-value" id="currentTweets">-</div>
+                <div class="stat-label">当前推文数</div>
+                <div class="stat-change" id="tweetsChange"></div>
+            </div>
+
+            <div class="stat-card">
                 <div class="stat-icon warning">
                     <i class="fas fa-calendar"></i>
                 </div>
@@ -884,6 +904,14 @@
             </div>
 
             <div class="stat-card">
+                <div class="stat-icon success">
+                    <i class="fas fa-fire"></i>
+                </div>
+                <div class="stat-value" id="avgTweetsGrowth">-</div>
+                <div class="stat-label">平均推文增长</div>
+            </div>
+
+            <div class="stat-card">
                 <div class="stat-icon">
                     <i class="fas fa-trophy"></i>
                 </div>
@@ -900,9 +928,9 @@
                     详细数据记录
                 </h2>
                 <div class="action-buttons">
-                    <button id="debugButton" class="btn btn-debug">
-                        <i class="fas fa-bug"></i>
-                        调试存储
+                    <button id="captureDataButton" class="btn btn-primary">
+                        <i class="fas fa-sync"></i>
+                        立即抓取数据
                     </button>
                     <button id="exportButton" class="btn btn-secondary" style="display: none;">
                         <i class="fas fa-download"></i>
